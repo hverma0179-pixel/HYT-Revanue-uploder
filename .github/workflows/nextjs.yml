@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>HYT Studio Final</title>
+
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+
+<style>
+body {
+  margin: 0;
+  font-family: Arial;
+  background: #0f0f0f;
+  color: white;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px;
+  background: #111;
+}
+
+button {
+  padding: 8px 12px;
+  border: none;
+  cursor: pointer;
+}
+
+.google { background: white; color: black; }
+.sync { background: red; color: white; }
+
+.container {
+  display: flex;
+}
+
+.sidebar {
+  width: 240px;
+  background: #1a1a1a;
+  padding: 15px;
+  height: 100vh;
+}
+
+.sidebar select {
+  width: 100%;
+  padding: 10px;
+}
+
+.ad {
+  margin-top: 20px;
+  text-align: center;
+}
+
+.main {
+  flex: 1;
+  padding: 20px;
+}
+
+.card {
+  background: #1a1a1a;
+  padding: 15px;
+  margin: 10px 0;
+  border-radius: 10px;
+}
+
+.analytics {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.logo img {
+  width: 80px;
+  border-radius: 50%;
+}
+
+.video {
+  display: flex;
+  margin: 10px 0;
+}
+
+.video img {
+  width: 140px;
+  margin-right: 10px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="header">
+
+  <div class="left">
+    <button class="google" onclick="login()">Continue with Google</button>
+    <button class="sync" onclick="syncYT()">🔄 Sync YT</button>
+  </div>
+
+  <div class="center">
+    <img id="channelLogoTop" src="">
+  </div>
+
+</div>
+<div class="container">
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+
+  <h3>Select Niche</h3>
+  <select id="niche">
+    <option value="finance">Finance</option>
+    <option value="technology">Technology</option>
+    <option value="education">Education</option>
+    <option value="business">Business</option>
+    <option value="health">Health</option>
+    <option value="gaming">Gaming</option>
+    <option value="entertainment">Entertainment</option>
+    <option value="vlog">Vlogging</option>
+    <option value="motivation">Motivation</option>
+    <option value="cooking">Cooking</option>
+    <option value="beauty">Beauty</option>
+    <option value="news">News</option>
+    <option value="travel">Travel</option>
+    <option value="facts">Facts</option>
+    <option value="kids">Kids</option>
+    <option value="art">Art & Design</option>
+  </select>
+
+  <!-- ✅ SINGLE AD -->
+  <div class="ad">
+    <script>
+      atOptions = {
+        'key' : '62eade8efd4484e4d5eef2bbb730fec5',
+        'format' : 'iframe',
+        'height' : 15,
+        'width' : 240,
+        'params' : {}
+      };
+    </script>
+    <script src="https://www.highperformanceformat.com/62eade8efd4484e4d5eef2bbb730fec5/invoke.js"></script>
+  </div>
+
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+<div class="card analytics">
+  <div>
+    <h3>Channel Analytics</h3>
+    <p id="subs">Subscribers: -</p>
+    <p id="views">Total Views: -</p>
+    <p id="earn">Total Revenue: -</p>
+  </div>
+  <div class="logo">
+    <img id="channelLogo" src="">
+  </div>
+</div>
+
+<div class="card">
+  <h3>All Videos</h3>
+  <div id="videos"></div>
+</div>
+
+</div>
+</div>
+
+<script>
+
+const CLIENT_ID = "646980081714-94engb86sqa5gq984sli36gfc7pvr6j5.apps.googleusercontent.com";
+
+let tokenClient;
+let accessToken = "";
+
+// CPM
+function getCPM(niche) {
+  switch(niche) {
+    case "finance": return 900;
+    case "technology": return 500;
+    case "education": return 450;
+    case "business": return 700;
+    case "health": return 300;
+    case "gaming": return 100;
+    case "entertainment": return 100;
+    case "vlog": return 150;
+    case "motivation": return 250;
+    case "cooking": return 150;
+    case "beauty": return 250;
+    case "news": return 300;
+    case "travel": return 250;
+    case "facts": return 150;
+    case "kids": return 120;
+    case "art": return 250;
+  }
+}
+
+// INIT
+window.onload = () => {
+  tokenClient = google.accounts.oauth2.initTokenClient({
+    client_id: CLIENT_ID,
+    scope: "https://www.googleapis.com/auth/youtube.readonly",
+    callback: (res) => {
+      accessToken = res.access_token;
+      alert("Login Successful ✅");
+    }
+  });
+};
+
+// LOGIN
+function login() {
+  tokenClient.requestAccessToken();
+}
+
+// SYNC
+function syncYT() {
+  if (!accessToken) {
+    alert("Login first!");
+    return;
+  }
+  loadData();
+}
+
+// LOAD DATA
+async function loadData() {
+
+  let niche = document.getElementById("niche").value;
+  let cpm = getCPM(niche);
+
+  let ch = await fetch(
+    "https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics&mine=true",
+    { headers: { Authorization: "Bearer " + accessToken } }
+  );
+
+  let chData = await ch.json();
+  let stats = chData.items[0].statistics;
+  let logo = chData.items[0].snippet.thumbnails.high.url;
+
+  document.getElementById("channelLogo").src = logo;
+  document.getElementById("subs").innerText = "Subscribers: " + stats.subscriberCount;
+  document.getElementById("views").innerText = "Total Views: " + stats.viewCount;
+
+  let vids = await fetch(
+    "https://www.googleapis.com/youtube/v3/search?part=snippet&forMine=true&type=video&maxResults=20",
+    { headers: { Authorization: "Bearer " + accessToken } }
+  );
+
+  let vdata = await vids.json();
+
+  let html = "";
+  let totalRevenue = 0;
+
+  for (let v of vdata.items) {
+
+    let vidId = v.id.videoId;
+
+    let res = await fetch(
+      `https://www.googleapis.com/youtube/v3/videos?part=statistics&id=${vidId}`,
+      { headers: { Authorization: "Bearer " + accessToken } }
+    );
+
+    let d = await res.json();
+    let views = parseInt(d.items[0].statistics.viewCount);
+
+    let revenue = (views / 1000) * cpm;
+    totalRevenue += revenue;
+
+    html += `
+      <div class="video">
+        <img src="${v.snippet.thumbnails.medium.url}">
+        <div>
+          <p>${v.snippet.title}</p>
+          <p>Views: ${views}</p>
+          <p>Revenue: ₹${revenue.toFixed(2)}</p>
+        </div>
+      </div>
+    `;
+  }
+
+  document.getElementById("videos").innerHTML = html;
+  document.getElementById("earn").innerText =
+    "Total Revenue: ₹" + totalRevenue.toFixed(2);
+}
+
+</script>
+
+</body>
+</html>
